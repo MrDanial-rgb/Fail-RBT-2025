@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Pengurusan E-Panitia RBT Pro</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <!-- HTML2PDF Library (Untuk fungsi Download PDF) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    animation: { 'fade-in': 'fadeIn 0.3s ease-out' },
+                    keyframes: {
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #f1f5f9; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        .glass { background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(10px); }
+        
+        /* Class untuk sembunyikan elemen bila print/pdf */
+        .no-print { }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans h-screen flex overflow-hidden">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="bg-slate-900 text-white w-72 flex-shrink-0 hidden md:flex flex-col transition-all duration-300 shadow-xl z-20 h-full fixed md:relative">
+        <div class="p-6 bg-slate-950 flex items-center gap-3 border-b border-slate-800">
+            <div class="bg-blue-600 p-2 rounded-lg text-white shadow-lg shadow-blue-500/30">
+                <i class="fa-solid fa-microchip text-xl"></i>
+            </div>
+            <div>
+                <h1 class="text-lg font-bold leading-tight tracking-tight">E-PANITIA RBT</h1>
+                <p class="text-[10px] text-slate-400 font-medium tracking-wider">SK LKTP SELANCAR 3</p>
+            </div>
+            <button onclick="toggleSidebar()" class="md:hidden ml-auto text-slate-400"><i class="fa-solid fa-times"></i></button>
+        </div>
+
+        <nav class="flex-1 overflow-y-auto py-4 px-3 space-y-1" id="sidebarNav">
+            <!-- Nav Items Injected via JS -->
+        </nav>
+
+        <div class="p-4 bg-slate-950 border-t border-slate-800">
+            <button id="authBtn" onclick="toggleLoginModal()" class="w-full flex items-center justify-center gap-2 bg-slate-800 hover:bg-blue-600 text-slate-300 hover:text-white py-2 rounded-lg transition text-sm font-medium">
+                <i class="fa-solid fa-lock"></i> <span id="authText">Login Pentadbir</span>
+            </button>
+        </div>
+    </aside>
+
+    <!-- MOBILE OVERLAY -->
+    <div id="mobileOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-10 hidden md:hidden backdrop-blur-sm"></div>
+
+    <!-- MAIN CONTENT -->
+    <main class="flex-1 flex flex-col h-full w-full relative">
+        <!-- HEADER -->
+        <header class="bg-white/80 backdrop-blur-md border-b border-slate-200 h-16 flex items-center justify-between px-6 z-10 sticky top-0 no-print-area">
+            <div class="flex items-center gap-4">
+                <button onclick="toggleSidebar()" class="text-slate-600 hover:text-blue-600 md:hidden">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <h2 id="pageTitle" class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-home text-blue-500"></i> Utama
+                </h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- BUTANG BARU: DOWNLOAD PDF -->
+                <button onclick="downloadPageAsPDF()" class="flex items-center gap-2 bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold transition shadow-sm" title="Simpan paparan ini sebagai PDF">
+                    <i class="fa-solid fa-file-pdf"></i> Simpan PDF
+                </button>
+
+                <div id="adminBadge" class="hidden px-3 py-1 bg-red-100 text-red-600 rounded-full text-xs font-bold border border-red-200 flex items-center gap-2">
+                    <span class="relative flex h-2 w-2">
+                      <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                      <span class="relative inline-flex rounded-full h-2 w-2 bg-red-500"></span>
+                    </span>
+                    ADMIN
+                </div>
+                <div class="h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center text-blue-600 border border-blue-200">
+                    <i class="fa-regular fa-user"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- DYNAMIC CONTENT AREA -->
+        <!-- ID 'element-to-print' digunakan oleh fungsi PDF -->
+        <section id="contentArea" class="flex-1 overflow-y-auto p-4 md:p-8 relative scroll-smooth bg-slate-50">
+            <!-- Content Injected via JS -->
+        </section>
+    </main>
+
+    <!-- MODAL: LOGIN -->
+    <div id="loginModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm animate-fade-in no-print">
+        <div class="bg-white w-full max-w-sm rounded-xl shadow-2xl p-6 relative">
+            <button onclick="toggleLoginModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600"><i class="fa-solid fa-times"></i></button>
+            <h2 class="text-xl font-bold mb-1 text-gray-800">Log Masuk Pentadbir</h2>
+            <p class="text-xs text-gray-500 mb-4">Akses untuk mengedit data panitia.</p>
+            <form onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 uppercase mb-1">ID Pengguna</label>
+                    <input type="text" id="usernameInput" class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="admin">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-600 uppercase mb-1">Kata Laluan</label>
+                    <input type="password" id="passwordInput" class="w-full border border-gray-300 rounded p-2 focus:ring-2 focus:ring-blue-500 outline-none" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded hover:bg-blue-700 font-bold transition">Masuk</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL: AI GENIUS -->
+    <div id="aiModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm animate-fade-in no-print">
+        <div class="bg-white w-full max-w-2xl rounded-xl shadow-2xl flex flex-col max-h-[90vh]">
+            <div class="p-4 border-b flex justify-between items-center bg-gradient-to-r from-purple-600 to-indigo-600 rounded-t-xl text-white">
+                <h3 class="font-bold flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles"></i> Pembantu AI Panitia</h3>
+                <button onclick="toggleAIModal()" class="text-white/80 hover:text-white"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div class="p-6 overflow-y-auto flex-1 bg-slate-50">
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Arahan / Prompt:</label>
+                    <textarea id="aiPrompt" rows="3" class="w-full border p-3 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none" placeholder="Contoh: Bina 5 soalan kuiz tentang Reka Bentuk Makanan..."></textarea>
+                </div>
+                <div class="flex justify-end mb-6">
+                    <button onclick="generateAIContent()" class="bg-purple-600 text-white px-5 py-2 rounded-lg font-bold text-sm hover:bg-purple-700 transition flex items-center gap-2 shadow-lg shadow-purple-500/30">
+                        <i class="fa-solid fa-robot"></i> Jana Respons
+                    </button>
+                </div>
+                
+                <div id="aiResponseContainer" class="hidden">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Hasil AI:</label>
+                    <div id="aiLoader" class="hidden flex items-center gap-2 text-purple-600 text-sm mb-2">
+                        <i class="fa-solid fa-circle-notch fa-spin"></i> Sedang memproses...
+                    </div>
+                    <div id="aiOutput" class="bg-white p-4 rounded-lg border border-gray-200 text-sm leading-relaxed whitespace-pre-wrap shadow-inner"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ADD FILE -->
+    <div id="addModal" class="fixed inset-0 bg-black/60 flex items-center justify-center z-50 hidden backdrop-blur-sm animate-fade-in no-print">
+        <div class="bg-white w-full max-w-md rounded-xl shadow-2xl p-6">
+            <h3 class="text-lg font-bold mb-4 text-gray-800">Tambah Dokumen Baru</h3>
+            <form onsubmit="handleAddItem(event)" class="space-y-4">
+                <input type="text" id="addTitle" required class="w-full border p-2 rounded text-sm" placeholder="Tajuk Dokumen">
+                <input type="text" id="addDesc" class="w-full border p-2 rounded text-sm" placeholder="Deskripsi Ringkas">
+                <input type="url" id="addUrl" required class="w-full border p-2 rounded text-sm" placeholder="Pautan URL (Google Drive/PDF)">
+                <select id="addType" class="w-full border p-2 rounded text-sm">
+                    <option value="pdf">PDF File</option>
+                    <option value="folder">Folder</option>
+                    <option value="doc">Word Doc</option>
+                    <option value="img">Image</option>
+                </select>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="document.getElementById('addModal').classList.add('hidden')" class="px-4 py-2 text-gray-500 hover:bg-gray-100 rounded">Batal</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 text-white rounded font-bold hover:bg-blue-700">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- DATA & STATE ---
+        const orgChartData = {
+            induk: [
+                { role: 'Pengerusi', name: 'Puan Nong Rasidah binti Mohd Safurdin', title: 'Guru Besar', color: 'bg-blue-600' },
+                { role: 'Timbalan Pengerusi', name: 'Puan Saniyatol Isda binti Ismail', title: 'PK Pentadbiran', color: 'bg-blue-500' },
+                { role: 'Naib Pengerusi 1', name: 'Encik Muhammad Ahwar bin Tey Kwee Lim', title: 'PK Hal Ehwal Murid', color: 'bg-blue-500' },
+                { role: 'Naib Pengerusi 2', name: 'Encik Syed Ahmad Bakri bin Syed Abdullah', title: 'PK Ko-Kurikulum', color: 'bg-blue-500' },
+            ],
+            panitia: {
+                kp: { name: 'Encik Muhammad Danial bin Mohd Wahid', role: 'Ketua Panitia RBT' },
+                setiausaha: { name: 'Puan Nur Saiyidah Afiqah binti Mohd Zubil', role: 'Setiausaha' }, 
+                ajk: [
+                   { name: 'Zulaiha binti Ghazali', role: 'Juruaudit Stok & Kewangan' }
+                ]
+            }
+        };
+
+        const teacherBio = {
+            name: 'Encik Muhammad Danial bin Mohd Wahid',
+            id: 'MDMW-RBT',
+            grade: 'DG41', 
+            kelulusan: 'Ijazah Sarjana Muda Perguruan',
+            opsyen: 'Reka Bentuk dan Teknologi',
+            classes: ['4 Brilliant', '5 Brilliant', '6 Brilliant'],
+            tugasKhas: ['Ketua Panitia RBT', 'AJK Pembangunan Fizikal', 'Jurulatih Bola Sepak']
+        };
+
+        const takwimData = [
+            { month: 'Jan', activity: 'Mesyuarat Panitia Bil 1, Kemaskini Fail' },
+            { month: 'Feb', activity: 'Penyediaan RPT & DSKP, Keceriaan Bengkel' },
+            { month: 'Mac', activity: 'Bulan Pencerapan PdP Fasa 1' },
+            { month: 'Apr', activity: 'Minggu Panitia RBT, Pertandingan Reka Cipta' },
+            { month: 'Mei', activity: 'Semakan Buku Latihan Fasa 1, Peperiksaan Pertengahan Tahun' },
+            { month: 'Jun', activity: 'Kemaskini Stok & Inventori' },
+            { month: 'Jul', activity: 'Pencerapan PdP Fasa 2' },
+            { month: 'Ogos', activity: 'Bulan Kemerdekaan (Projek RBT)' },
+            { month: 'Sept', activity: 'Semakan Buku Latihan Fasa 2' },
+            { month: 'Okt', activity: 'Ujian Akhir Sesi Akademik (Persediaan)' },
+            { month: 'Nov', activity: 'Analisis PBD Akhir Tahun, Mesyuarat Penutup' },
+            { month: 'Dis', activity: 'Cuti Sekolah & Perancangan Tahun Hadapan' },
+        ];
+
+        const latihanData = [
+            { month: 'Jan', target: 4, actual: 4 },
+            { month: 'Feb', target: 4, actual: 4 },
+            { month: 'Mac', target: 4, actual: 4 },
+            { month: 'Apr', target: 4, actual: 4 },
+            { month: 'Mei', target: 4, actual: 4 },
+            { month: 'Jun', target: 4, actual: 4 },
+            { month: 'Jul', target: 4, actual: 4 },
+            { month: 'Ogos', target: 4, actual: 4 },
+            { month: 'Sept', target: 4, actual: 4 },
+            { month: 'Okt', target: 4, actual: 4 },
+            { month: 'Nov', target: 4, actual: 4 },
+            { month: 'Dis', target: 4, actual: 4 },
+        ];
+
+        const analysisData = {
+            summary: { mtm: 100, totalStudents: 63, session: "Fasa 2 Sesi 2025/2026" },
+            tpStats: [
+                { tp: 'TP 1', count: 0, percent: 0, color: 'bg-red-500' },
+                { tp: 'TP 2', count: 0, percent: 0, color: 'bg-orange-500' },
+                { tp: 'TP 3', count: 0, percent: 0, color: 'bg-yellow-500' },
+                { tp: 'TP 4', count: 2, percent: 3.17, color: 'bg-green-400' },
+                { tp: 'TP 5', count: 43, percent: 68.25, color: 'bg-green-600' },
+                { tp: 'TP 6', count: 18, percent: 28.57, color: 'bg-green-800' },
+            ],
+            classes: [
+                { name: '4 Brilliant', students: 23, tp: [0,0,0,0,15,8] },
+                { name: '5 Brilliant', students: 27, tp: [0,0,0,2,20,5] },
+                { name: '6 Brilliant', students: 13, tp: [0,0,0,0,8,5] },
+            ]
+        };
+
+        const initialData = {
+            'fail-induk': [
+                { id: 1, title: 'Carta Organisasi Panitia RBT 2025/2026', type: 'pdf', url: '#', desc: 'Struktur organisasi terkini.' },
+                { id: 2, title: 'Senarai Jawatankuasa Induk Kurikulum', type: 'pdf', url: '#', desc: 'Senarai penuh JK Induk.' },
+                { id: 3, title: 'Biodata Guru RBT', type: 'pdf', url: '#', desc: 'Profil lengkap Encik Muhammad Danial.' },
+                { id: 4, title: 'Pekeliling Ikhtisas RBT', type: 'pdf', url: '#', desc: 'Rujukan pekeliling KPM.' },
+                { id: 5, title: 'Laporan Kewangan / ABM', type: 'xls', url: '#', desc: 'Rekod perbelanjaan dan baki PCG.' },
+            ],
+            'mesyuarat': [
+                { id: 6, title: 'Minit Mesyuarat Bil 1/2025', type: 'pdf', url: '#', desc: 'Agenda pembukaan tahun.' },
+                { id: 7, title: 'Surat Panggilan Mesyuarat', type: 'pdf', url: '#', desc: 'Panggilan rasmi mesyuarat panitia.' },
+            ],
+            'sukatan': [
+                { id: 8, title: 'DSKP RBT Tahun 4', type: 'pdf', url: '#', desc: 'Dokumen Standard Kurikulum.' },
+                { id: 9, title: 'DSKP RBT Tahun 5', type: 'pdf', url: '#', desc: 'Dokumen Standard Kurikulum.' },
+                { id: 10, title: 'DSKP RBT Tahun 6', type: 'pdf', url: '#', desc: 'Dokumen Standard Kurikulum.' },
+                { id: 11, title: 'RPT (Rancangan Tahunan)', type: 'folder', url: '#', desc: 'Folder Google Drive RPT semua tahun.' },
+            ],
+            'pentaksiran': [
+                { id: 12, title: 'Jadual Ujian Sesi Akhir Akademik (UASA)', type: 'img', url: '#', desc: 'Takwim peperiksaan sekolah.' },
+                { id: 13, title: 'Bank Soalan RBT', type: 'folder', url: '#', desc: 'Koleksi soalan tahun lepas.' },
+            ],
+            'penyeliaan': [
+                { id: 15, title: 'Jadual Pencerapan PdP', type: 'pdf', url: '#', desc: 'Jadual pencerapan guru oleh pentadbir.' },
+                { id: 16, title: 'Rekod Semakan Buku Latihan', type: 'pdf', url: '#', desc: 'Data kecakupan latihan murid.' },
+            ],
+            'program': [
+                { id: 17, title: 'Kertas Kerja Minggu RBT', type: 'doc', url: '#', desc: 'Cadangan aktiviti minggu panitia.' },
+            ],
+            'surat': [
+                { id: 19, title: 'Surat Keluar / Masuk', type: 'folder', url: '#', desc: 'Pautan ke fail surat menyurat rasmi.' },
+            ]
+        };
+
+        const categories = [
+            { id: 'utama', name: 'Utama', icon: 'fa-book-open' },
+            { id: 'organisasi', name: 'Carta & Biodata', icon: 'fa-users' },
+            { id: 'takwim', name: 'Takwim', icon: 'fa-calendar-days' },
+            { id: 'fail-induk', name: 'Fail Induk', icon: 'fa-folder-tree' },
+            { id: 'mesyuarat', name: 'Mesyuarat', icon: 'fa-handshake' },
+            { id: 'sukatan', name: 'Sukatan & RPT', icon: 'fa-file-lines' },
+            { id: 'pentaksiran', name: 'Pentaksiran', icon: 'fa-clipboard-check' },
+            { id: 'penyeliaan', name: 'Penyeliaan', icon: 'fa-eye' },
+            { id: 'program', name: 'Program & Ko-K', icon: 'fa-medal' },
+            { id: 'surat', name: 'Surat Menyurat', icon: 'fa-envelope' },
+        ];
+
+        // State Global
+        let activeTab = 'utama';
+        let documents = JSON.parse(localStorage.getItem('rbt_docs')) || initialData;
+        let isAdmin = false;
+
+        // --- INIT ---
+        document.addEventListener('DOMContentLoaded', () => {
+            renderSidebar();
+            renderContent();
+            checkSession();
+        });
+
+        function checkSession() {
+            if(sessionStorage.getItem('rbt_admin') === 'true'){
+                isAdmin = true;
+                updateAdminUI();
+            }
+        }
+
+        // --- PDF FUNCTION ---
+        function downloadPageAsPDF() {
+            const element = document.getElementById('contentArea');
+            const pageName = categories.find(c => c.id === activeTab)?.name || 'Dokumen';
+            
+            // Konfigurasi PDF
+            const opt = {
+                margin:       [10, 10, 10, 10], // Margin (mm)
+                filename:     `E-Panitia_${pageName}_SK_Selancar3.pdf`,
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true }, // Scale 2 untuk resolusi lebih baik
+                jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+            };
+
+            // Tambah loading effect (manual)
+            const btn = document.querySelector('button[onclick="downloadPageAsPDF()"]');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Proses...`;
+            btn.disabled = true;
+
+            // Generate
+            html2pdf().set(opt).from(element).save().then(() => {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }).catch(err => {
+                console.error(err);
+                alert("Ralat semasa menjana PDF.");
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            });
+        }
+
+        // --- RENDERING ---
+
+        function renderSidebar() {
+            const nav = document.getElementById('sidebarNav');
+            nav.innerHTML = '';
+            
+            categories.forEach(cat => {
+                const isActive = activeTab === cat.id;
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all duration-200 group text-left text-sm ${isActive ? 'bg-blue-600 text-white shadow-md shadow-blue-900/50' : 'text-slate-400 hover:bg-slate-800 hover:text-white'}`;
+                btn.onclick = () => {
+                    activeTab = cat.id;
+                    renderSidebar();
+                    renderContent();
+                    if(window.innerWidth < 768) toggleSidebar();
+                };
+                btn.innerHTML = `
+                    <i class="fa-solid ${cat.icon} w-5 text-center ${isActive ? 'text-white' : 'text-slate-500 group-hover:text-white'}"></i>
+                    <span class="font-medium">${cat.name}</span>
+                `;
+                nav.appendChild(btn);
+            });
+        }
+
+        function renderContent() {
+            const content = document.getElementById('contentArea');
+            const pageTitle = document.getElementById('pageTitle');
+            const currentCat = categories.find(c => c.id === activeTab);
+            
+            pageTitle.innerHTML = `<i class="fa-solid ${currentCat.icon} text-blue-500"></i> ${currentCat.name}`;
+            content.innerHTML = '';
+
+            // Switch Case untuk Paparan
+            if (activeTab === 'utama') {
+                renderDashboard(content);
+            } else if (activeTab === 'organisasi') {
+                renderOrgChart(content);
+            } else if (activeTab === 'takwim') {
+                renderTakwim(content);
+            } else if (activeTab === 'pentaksiran') {
+                renderAnalysis(content);
+                renderFileList(content, 'pentaksiran'); 
+            } else {
+                renderFileList(content, activeTab);
+            }
+        }
+
+        // 1. DASHBOARD VIEW
+        function renderDashboard(container) {
+            container.innerHTML = `
+                <div class="space-y-6 animate-fade-in">
+                    <!-- Hero Card -->
+                    <div class="bg-gradient-to-r from-blue-900 to-blue-700 rounded-2xl p-6 md:p-10 text-white shadow-xl relative overflow-hidden flex flex-col md:flex-row items-center gap-8 print:bg-white print:text-black print:border print:border-black">
+                        <div class="absolute top-0 right-0 p-8 opacity-10"><i class="fa-solid fa-wand-magic-sparkles text-9xl"></i></div>
+                        
+                        <div class="w-24 h-24 md:w-32 md:h-32 bg-white rounded-full flex items-center justify-center border-4 border-white/20 shadow-inner flex-shrink-0">
+                             <img src="https://upload.wikimedia.org/wikipedia/commons/2/26/Coat_of_arms_of_Malaysia.svg" class="w-16 h-16 object-contain" alt="Logo Sekolah">
+                        </div>
+
+                        <div class="text-center md:text-left relative z-10">
+                            <h1 class="text-3xl md:text-5xl font-extrabold mb-2 tracking-tight">PANITIA RBT</h1>
+                            <p class="text-blue-100 text-lg md:text-xl font-light print:text-black">Sekolah Kebangsaan LKTP Selancar 3</p>
+                            <div class="mt-6 flex flex-wrap justify-center md:justify-start gap-3 no-print-area">
+                                <button onclick="setActive('organisasi')" class="bg-white/20 hover:bg-white/30 backdrop-blur-sm px-5 py-2.5 rounded-lg flex items-center gap-2 transition border border-white/10"><i class="fa-solid fa-users"></i> Carta Organisasi</button>
+                                <button onclick="openAIModal('rph')" class="bg-purple-500/90 hover:bg-purple-500 backdrop-blur-sm px-5 py-2.5 rounded-lg flex items-center gap-2 transition border border-purple-300/50 shadow-lg shadow-purple-900/20 animate-pulse font-semibold"><i class="fa-solid fa-wand-magic-sparkles"></i> Jana RPH Pintar</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Shortcut Grid -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 no-print-area">
+                        <div onclick="setActive('takwim')" class="cursor-pointer bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-lg hover:-translate-y-1 transition group">
+                            <div class="bg-blue-100 w-12 h-12 rounded-full flex items-center justify-center text-blue-600 mb-4 group-hover:bg-blue-600 group-hover:text-white transition"><i class="fa-solid fa-calendar-days text-xl"></i></div>
+                            <h3 class="font-bold text-slate-800 text-lg">Takwim 2025/2026</h3>
+                            <p class="text-slate-500 text-sm mt-2">Perancangan aktiviti tahunan.</p>
+                        </div>
+                        <div onclick="setActive('organisasi')" class="cursor-pointer bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-lg hover:-translate-y-1 transition group">
+                            <div class="bg-green-100 w-12 h-12 rounded-full flex items-center justify-center text-green-600 mb-4 group-hover:bg-green-600 group-hover:text-white transition"><i class="fa-solid fa-users text-xl"></i></div>
+                            <h3 class="font-bold text-slate-800 text-lg">Guru & Jawatankuasa</h3>
+                            <p class="text-slate-500 text-sm mt-2">Profil guru dan struktur panitia.</p>
+                        </div>
+                        <div onclick="setActive('pentaksiran')" class="cursor-pointer bg-white p-6 rounded-xl shadow-sm border border-slate-100 hover:shadow-lg hover:-translate-y-1 transition group">
+                            <div class="bg-purple-100 w-12 h-12 rounded-full flex items-center justify-center text-purple-600 mb-4 group-hover:bg-purple-600 group-hover:text-white transition"><i class="fa-solid fa-chart-line text-xl"></i></div>
+                            <h3 class="font-bold text-slate-800 text-lg">Analisis PBD</h3>
+                            <p class="text-slate-500 text-sm mt-2">Prestasi murid Fasa 2 Sesi 2025.</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 2. ORG CHART VIEW
+        function renderOrgChart(container) {
+            const indukHTML = orgChartData.induk.slice(1).map(item => `
+                <div class="bg-blue-50 p-4 rounded-lg text-center border border-blue-100 hover:shadow-md transition break-inside-avoid">
+                    <p class="text-blue-600 text-[10px] font-bold uppercase mb-1">${item.role}</p>
+                    <h5 class="font-semibold text-slate-800 text-sm">${item.name}</h5>
+                    <p class="text-xs text-slate-500">${item.title}</p>
+                </div>
+            `).join('');
+
+            const classesHTML = teacherBio.classes.map(c => `<span class="bg-blue-500/10 text-blue-600 px-2 py-1 rounded text-xs font-bold border border-blue-200">${c}</span>`).join('');
+
+            container.innerHTML = `
+                <div class="space-y-8 animate-fade-in max-w-5xl mx-auto">
+                    <!-- JK INDUK -->
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100 break-inside-avoid">
+                        <h3 class="text-xl font-bold text-slate-800 mb-8 flex items-center gap-2 border-b pb-4"><i class="fa-solid fa-users text-blue-600"></i> Jawatankuasa Induk Kurikulum</h3>
+                        <div class="flex flex-col items-center gap-6">
+                            <div class="bg-blue-600 text-white p-5 rounded-xl text-center w-full md:w-2/3 shadow-xl transform hover:scale-105 transition duration-300 print:bg-white print:text-black print:border print:border-black">
+                                <p class="text-blue-100 text-xs font-bold uppercase tracking-widest mb-1 print:text-black">Pengerusi</p>
+                                <h4 class="font-bold text-xl">${orgChartData.induk[0].name}</h4>
+                                <p class="text-sm opacity-90 font-light print:text-black">${orgChartData.induk[0].title}</p>
+                            </div>
+                            <div class="h-8 w-0.5 bg-slate-300"></div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
+                                ${indukHTML}
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- JK PANITIA -->
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100 break-inside-avoid">
+                        <h3 class="text-xl font-bold text-slate-800 mb-8 flex items-center gap-2 border-b pb-4"><i class="fa-solid fa-sitemap text-green-600"></i> Carta Organisasi Panitia RBT</h3>
+                         <div class="flex flex-col items-center">
+                            <div class="bg-green-600 text-white p-4 rounded-xl text-center w-full md:w-1/2 shadow-lg mb-6 print:bg-white print:text-black print:border print:border-black">
+                                <p class="text-green-100 text-xs font-bold uppercase print:text-black">Ketua Panitia</p>
+                                <h4 class="font-bold text-lg">${orgChartData.panitia.kp.name}</h4>
+                            </div>
+                            <div class="h-6 w-0.5 bg-slate-300"></div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-2xl">
+                                <div class="bg-green-50 p-4 rounded-lg text-center border border-green-100">
+                                    <p class="text-green-700 text-xs font-bold uppercase">Setiausaha</p>
+                                    <p class="font-medium text-sm">${orgChartData.panitia.setiausaha.name}</p>
+                                </div>
+                                 <div class="bg-green-50 p-4 rounded-lg text-center border border-green-100">
+                                    <p class="text-green-700 text-xs font-bold uppercase">Juruaudit Stok</p>
+                                    <p class="font-medium text-sm">${orgChartData.panitia.ajk[0].name}</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TEACHER PROFILE -->
+                    <div class="bg-slate-800 rounded-xl p-8 text-white shadow-xl flex flex-col md:flex-row gap-8 items-center md:items-start relative overflow-hidden break-inside-avoid print:bg-white print:text-black print:border print:border-black">
+                        <div class="absolute top-0 right-0 p-4 opacity-5 text-9xl"><i class="fa-solid fa-chalkboard-user"></i></div>
+                        <div class="w-32 h-32 bg-slate-200 rounded-full flex items-center justify-center text-slate-400 overflow-hidden border-4 border-white/20 shadow-lg shrink-0 print:border-slate-300">
+                            <i class="fa-solid fa-user text-5xl"></i>
+                        </div>
+                        <div class="flex-1 space-y-4 text-center md:text-left z-10">
+                            <div>
+                                <h3 class="text-2xl font-bold">${teacherBio.name}</h3>
+                                <p class="text-slate-300 flex items-center justify-center md:justify-start gap-2 text-sm mt-1 print:text-black">
+                                   <i class="fa-solid fa-briefcase"></i> ${teacherBio.opsyen} | Gred ${teacherBio.grade}
+                                </p>
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+                                <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm print:bg-slate-100">
+                                    <p class="text-slate-400 text-[10px] uppercase mb-1 flex items-center gap-1 print:text-slate-600"><i class="fa-solid fa-graduation-cap"></i> Kelulusan Ikhtisas</p>
+                                    <p class="font-medium">${teacherBio.kelulusan}</p>
+                                </div>
+                                <div class="bg-white/10 p-4 rounded-lg backdrop-blur-sm print:bg-slate-100">
+                                    <p class="text-slate-400 text-[10px] uppercase mb-1 print:text-slate-600">Kelas Diajar</p>
+                                    <div class="flex flex-wrap gap-2 mt-1">
+                                       ${classesHTML}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 3. TAKWIM VIEW
+        function renderTakwim(container) {
+            const listHTML = takwimData.map(item => `
+                <div class="relative pl-8 group break-inside-avoid">
+                    <div class="absolute -left-[9px] top-1 bg-purple-600 w-4 h-4 rounded-full border-2 border-white shadow group-hover:scale-125 transition"></div>
+                    <div class="bg-white p-4 rounded-lg border border-slate-100 shadow-sm hover:shadow-md transition">
+                        <span class="text-purple-600 font-bold text-xs bg-purple-50 px-2 py-1 rounded mb-2 inline-block uppercase tracking-wider">${item.month}</span>
+                        <h4 class="font-semibold text-slate-800">${item.activity}</h4>
+                    </div>
+                </div>
+            `).join('');
+
+            const latihanRows = latihanData.map(row => `
+                <tr class="border-b hover:bg-slate-50 text-sm break-inside-avoid">
+                    <td class="px-4 py-3 font-medium">${row.month}</td>
+                    <td class="px-4 py-3 text-center text-slate-500">${row.target}</td>
+                    <td class="px-4 py-3 text-center font-bold text-green-600">${row.actual}</td>
+                </tr>
+            `).join('');
+
+            container.innerHTML = `
+                <div class="max-w-4xl mx-auto space-y-8 animate-fade-in">
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100">
+                        <h2 class="text-2xl font-bold text-slate-800 mb-8 flex items-center gap-3">
+                            <i class="fa-solid fa-calendar-days text-purple-600"></i> Takwim Panitia 2025/2026
+                        </h2>
+                        <div class="relative border-l-2 border-purple-200 ml-3 space-y-6 pb-4">
+                            ${listHTML}
+                        </div>
+                    </div>
+
+                    <div class="bg-white p-8 rounded-xl shadow-sm border border-slate-100 break-inside-avoid">
+                        <h2 class="text-xl font-bold text-slate-800 mb-6 flex items-center gap-3">
+                            <i class="fa-solid fa-clipboard-check text-orange-600"></i> Kecakupan Latihan Murid
+                        </h2>
+                        <div class="overflow-x-auto rounded-lg border border-slate-200">
+                            <table class="w-full text-left">
+                                <thead class="bg-orange-50 text-orange-800 uppercase text-xs">
+                                    <tr>
+                                        <th class="px-4 py-3">Bulan</th>
+                                        <th class="px-4 py-3 text-center">Sasaran</th>
+                                        <th class="px-4 py-3 text-center">Pencapaian</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${latihanRows}
+                                    <tr class="bg-slate-100 font-bold text-sm">
+                                        <td class="px-4 py-3">JUMLAH</td>
+                                        <td class="px-4 py-3 text-center">24</td>
+                                        <td class="px-4 py-3 text-center text-green-700">24</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 4. ANALYSIS VIEW
+        function renderAnalysis(container) {
+            const tpStatsHTML = analysisData.tpStats.map(stat => `
+                <div class="mb-3 break-inside-avoid">
+                    <div class="flex justify-between text-xs mb-1 font-semibold text-slate-600">
+                        <span>${stat.tp}</span>
+                        <span>${stat.count} (${stat.percent}%)</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden border border-slate-200">
+                        <div class="h-full ${stat.color} print:bg-slate-800" style="width: ${stat.percent}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            const classRows = analysisData.classes.map(cls => `
+                <tr class="border-b hover:bg-slate-50 text-sm">
+                    <td class="px-4 py-3 font-medium text-slate-900">${cls.name}</td>
+                    <td class="px-2 py-3 text-center text-slate-600">${cls.tp[3]}</td>
+                    <td class="px-2 py-3 text-center font-bold text-green-600 bg-green-50 print:bg-transparent">${cls.tp[4]}</td>
+                    <td class="px-2 py-3 text-center text-slate-600">${cls.tp[5]}</td>
+                </tr>
+            `).join('');
+
+            const analysisHTML = `
+                <div class="mb-10 animate-fade-in">
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+                        <div>
+                            <h2 class="text-2xl font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-chart-line text-blue-600"></i> Analisis Pencapaian PBD
+                            </h2>
+                            <p class="text-slate-500 text-sm">${analysisData.summary.session}</p>
+                        </div>
+                        <div class="flex gap-2 no-print-area">
+                            <button onclick="openAIModal('analysis')" class="flex items-center gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-lg hover:shadow-lg transition text-sm font-medium">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> Ulas dengan AI
+                            </button>
+                            <button onclick="downloadCSV()" class="flex items-center gap-2 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 shadow-sm transition text-sm font-medium">
+                                <i class="fa-solid fa-file-csv"></i> CSV
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                        <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
+                            <div><p class="text-slate-500 text-sm font-medium">Peratus MTM</p><h3 class="text-3xl font-bold text-green-600">${analysisData.summary.mtm}%</h3></div>
+                            <div class="bg-green-100 p-3 rounded-full text-green-600"><i class="fa-solid fa-medal text-xl"></i></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
+                            <div><p class="text-slate-500 text-sm font-medium">Jumlah Murid</p><h3 class="text-3xl font-bold text-blue-600">${analysisData.summary.totalStudents}</h3></div>
+                            <div class="bg-blue-100 p-3 rounded-full text-blue-600"><i class="fa-solid fa-users text-xl"></i></div>
+                        </div>
+                        <div class="bg-white p-6 rounded-xl border border-slate-100 shadow-sm flex items-center justify-between">
+                            <div><p class="text-slate-500 text-sm font-medium">Pencapaian Tertinggi</p><h3 class="text-3xl font-bold text-purple-600">68.25%</h3><p class="text-xs text-purple-600">Mencapai TP 5</p></div>
+                            <div class="bg-purple-100 p-3 rounded-full text-purple-600"><i class="fa-solid fa-chart-pie text-xl"></i></div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- TP Distribution -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 break-inside-avoid">
+                            <h3 class="font-bold text-slate-800 mb-6 flex items-center gap-2"><i class="fa-solid fa-chart-bar text-slate-400"></i> Taburan Tahap Penguasaan</h3>
+                            ${tpStatsHTML}
+                        </div>
+                        <!-- Class Table -->
+                        <div class="bg-white p-6 rounded-xl shadow-sm border border-slate-100 overflow-hidden break-inside-avoid">
+                             <h3 class="font-bold text-slate-800 mb-6 flex items-center gap-2"><i class="fa-solid fa-table text-slate-400"></i> Data Mengikut Kelas</h3>
+                             <div class="overflow-x-auto">
+                                <table class="w-full text-left">
+                                    <thead class="text-xs text-slate-600 uppercase bg-slate-50">
+                                        <tr>
+                                            <th class="px-4 py-3">Kelas</th>
+                                            <th class="px-2 py-3 text-center">TP 4</th>
+                                            <th class="px-2 py-3 text-center">TP 5</th>
+                                            <th class="px-2 py-3 text-center">TP 6</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>${classRows}</tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.innerHTML = analysisHTML;
+        }
+
+        // 5. FILE LIST VIEW
+        function renderFileList(container, catId) {
+            const files = documents[catId] || [];
+            
+            const wrapper = document.createElement('div');
+            wrapper.className = "space-y-4 animate-fade-in";
+            
+            const header = `
+                <div class="flex justify-between items-center mb-4 mt-8 break-before-page">
+                    <h2 class="text-xl font-bold text-slate-800 border-l-4 border-blue-600 pl-4">
+                        Senarai Dokumen: ${categories.find(c => c.id === catId)?.name || 'Dokumen'}
+                    </h2>
+                    ${isAdmin ? `<button onclick="openAddModal('${catId}')" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2 shadow-sm text-sm font-bold transition no-print-area"><i class="fa-solid fa-plus"></i> Tambah Data</button>` : ''}
+                </div>
+            `;
+
+            let list = '';
+            if (files.length === 0) {
+                list = `<div class="text-center py-10 bg-slate-50 rounded-xl border-2 border-dashed border-slate-200"><p class="text-slate-400 italic">Tiada dokumen dalam kategori ini.</p></div>`;
+            } else {
+                list = `<div class="grid grid-cols-1 gap-3">
+                    ${files.map(file => `
+                        <div class="bg-white p-4 rounded-xl shadow-sm border border-slate-100 flex flex-col md:flex-row items-center justify-between hover:shadow-md transition group break-inside-avoid">
+                            <div class="flex items-center gap-4 w-full md:w-auto">
+                                <div class="p-3 rounded-lg shrink-0 ${file.type === 'folder' ? 'bg-yellow-100 text-yellow-600' : 'bg-blue-100 text-blue-600'}">
+                                    <i class="fa-solid ${file.type === 'folder' ? 'fa-folder' : (file.type === 'img' ? 'fa-image' : 'fa-file-lines')} text-lg"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-slate-800 text-sm md:text-base group-hover:text-blue-600 transition">${file.title}</h3>
+                                    <p class="text-xs text-slate-500">${file.desc || 'Tiada deskripsi'}</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 mt-3 md:mt-0 w-full md:w-auto justify-end border-t md:border-t-0 pt-3 md:pt-0 border-slate-100 no-print-area">
+                                <a href="${file.url}" target="_blank" class="text-blue-600 hover:text-blue-800 text-xs font-bold bg-blue-50 px-3 py-1.5 rounded uppercase tracking-wide flex items-center gap-1">
+                                    <i class="fa-solid fa-arrow-up-right-from-square"></i> Buka
+                                </a>
+                                <a href="${file.url}" download class="text-green-600 hover:text-green-800 text-xs font-bold bg-green-50 px-3 py-1.5 rounded uppercase tracking-wide flex items-center gap-1">
+                                    <i class="fa-solid fa-download"></i> Muat Turun
+                                </a>
+                                ${isAdmin ? `<button onclick="deleteFile('${catId}', ${file.id})" class="text-red-500 hover:bg-red-50 p-2 rounded transition" title="Padam"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`;
+            }
+
+            wrapper.innerHTML = header + list;
+            container.appendChild(wrapper);
+        }
+
+        // --- INTERACTIVITY FUNCTIONS ---
+
+        function setActive(id) {
+            activeTab = id;
+            renderSidebar();
+            renderContent();
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            sidebar.classList.toggle('hidden');
+            overlay.classList.toggle('hidden');
+        }
+
+        // LOGIN
+        function toggleLoginModal() {
+            if(isAdmin) {
+                // Logout Logic
+                isAdmin = false;
+                sessionStorage.removeItem('rbt_admin');
+                updateAdminUI();
+                renderContent(); // Refresh delete buttons
+            } else {
+                document.getElementById('loginModal').classList.remove('hidden');
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const u = document.getElementById('usernameInput').value;
+            const p = document.getElementById('passwordInput').value;
+            if(u === 'admin' && p === 'admin123') {
+                isAdmin = true;
+                sessionStorage.setItem('rbt_admin', 'true');
+                updateAdminUI();
+                document.getElementById('loginModal').classList.add('hidden');
+                renderContent();
+            } else {
+                alert('Login Gagal');
+            }
+        }
+
+        function updateAdminUI() {
+            const btn = document.getElementById('authBtn');
+            const txt = document.getElementById('authText');
+            const badge = document.getElementById('adminBadge');
+            
+            if(isAdmin) {
+                txt.innerText = 'Log Keluar';
+                btn.classList.add('bg-red-600', 'hover:bg-red-700', 'text-white');
+                btn.classList.remove('text-slate-300');
+                badge.classList.remove('hidden');
+            } else {
+                txt.innerText = 'Login Pentadbir';
+                btn.classList.remove('bg-red-600', 'hover:bg-red-700', 'text-white');
+                btn.classList.add('text-slate-300');
+                badge.classList.add('hidden');
+            }
+        }
+
+        // CRUD
+        let currentAddCat = '';
+        function openAddModal(catId) {
+            if(!isAdmin) return;
+            currentAddCat = catId;
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+
+        function handleAddItem(e) {
+            e.preventDefault();
+            const title = document.getElementById('addTitle').value;
+            const desc = document.getElementById('addDesc').value;
+            const url = document.getElementById('addUrl').value;
+            const type = document.getElementById('addType').value;
+            
+            const newItem = { id: Date.now(), title, desc, url, type };
+            
+            if(!documents[currentAddCat]) documents[currentAddCat] = [];
+            documents[currentAddCat].push(newItem);
+            
+            localStorage.setItem('rbt_docs', JSON.stringify(documents));
+            
+            document.getElementById('addModal').classList.add('hidden');
+            document.getElementById('addTitle').value = '';
+            document.getElementById('addDesc').value = '';
+            document.getElementById('addUrl').value = '';
+            
+            renderContent();
+        }
+
+        function deleteFile(catId, id) {
+            if(confirm('Padam dokumen ini?')) {
+                documents[catId] = documents[catId].filter(f => f.id !== id);
+                localStorage.setItem('rbt_docs', JSON.stringify(documents));
+                renderContent();
+            }
+        }
+
+        // AI FEATURES
+        function toggleAIModal() {
+            document.getElementById('aiModal').classList.toggle('hidden');
+        }
+
+        function openAIModal(mode) {
+            toggleAIModal();
+            const textarea = document.getElementById('aiPrompt');
+            document.getElementById('aiResponseContainer').classList.add('hidden');
+            
+            if(mode === 'analysis') {
+                const dataString = JSON.stringify(analysisData.summary);
+                textarea.value = `Bertindak sebagai Ketua Panitia RBT. Analisis data PBD ini: ${dataString}. Berikan 3 cadangan intervensi.`;
+            } else if (mode === 'rph') {
+                textarea.value = "Bina RPH RBT Tahun 5 bertajuk: Teknologi Pertanian. Sertakan Objektif dan Aktiviti.";
+            } else {
+                textarea.value = "";
+            }
+        }
+
+        async function generateAIContent() {
+            const prompt = document.getElementById('aiPrompt').value;
+            if(!prompt) return;
+
+            const loader = document.getElementById('aiLoader');
+            const output = document.getElementById('aiOutput');
+            const container = document.getElementById('aiResponseContainer');
+            
+            container.classList.remove('hidden');
+            loader.classList.remove('hidden');
+            output.innerText = '';
+
+            // SIMULASI API CALL
+            setTimeout(() => {
+                let fakeResponse = "Berikut adalah cadangan yang dijanakan oleh AI:\n\n";
+                if(prompt.includes("RPH")) {
+                    fakeResponse += "**RANCANGAN PENGAJARAN HARIAN (RPH)**\n\n**Mata Pelajaran:** Reka Bentuk dan Teknologi\n**Tahun:** 5\n**Tajuk:** Teknologi Pertanian\n\n**Objektif Pembelajaran:**\n1. Murid dapat menerangkan maksud pertanian bandar.\n2. Murid dapat mengenal pasti sistem penanaman secara takungan.\n\n**Aktiviti:**\n1. Set Induksi: Tayangan video pertanian moden.\n2. Aktiviti Berkumpulan: Melakar sistem takungan.\n3. Penutup: Kuiz ringkas.";
+                } else if(prompt.includes("Analisis") || prompt.includes("intervensi")) {
+                    fakeResponse += "**ULASAN ANALISIS PBD**\n\nBerdasarkan data, pencapaian murid amat memberangsangkan dengan 100% Menguasai Tahap Minimum (MTM). Namun, tumpuan perlu diberikan kepada murid TP4 untuk melonjak ke TP5.\n\n**Cadangan Intervensi:**\n1. Program Mentor-Mentee antara murid TP6 dan TP4.\n2. Latih tubi berfokus menggunakan modul soalan KBAT.\n3. Ganjaran untuk murid yang menunjukkan peningkatan ketara.";
+                } else {
+                    fakeResponse += "Terima kasih atas pertanyaan anda. Ini adalah respons simulasi AI untuk demo.";
+                }
+
+                loader.classList.add('hidden');
+                output.innerText = fakeResponse;
+            }, 1500);
+        }
+
+        // CSV DOWNLOAD
+        function downloadCSV() {
+            let csvContent = "data:text/csv;charset=utf-8,";
+            csvContent += "Rumusan Data Analisis PBD Fasa 2 Sesi 2025/2026\n\n";
+            csvContent += `Jumlah Murid,${analysisData.summary.totalStudents}\n`;
+            csvContent += `% MTM,${analysisData.summary.mtm}%\n\n`;
+            csvContent += "Kelas,Bil Murid,TP 1,TP 2,TP 3,TP 4,TP 5,TP 6\n";
+            analysisData.classes.forEach(row => {
+                csvContent += `${row.name},${row.students},${row.tp.join(",")}\n`;
+            });
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", "Analisis_PBD_RBT_2025.csv");
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
